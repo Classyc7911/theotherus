@@ -102,7 +102,7 @@ footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap
   <button id="bAbs" class="ghost adm" type="button">Vắng mặt – quay lại</button>
   <button id="bSpin" class="adm" type="button">QUAY</button>
   <div id="count"></div>
-  <div class="adm" style="width:100%;text-align:center;font-size:12px;color:#8d7a68">Phiên bản 20/12 · quay đến khi bấm Dừng</div>
+  <div class="adm" style="width:100%;text-align:center;font-size:12px;color:#8d7a68">Phiên bản 20/12 · nhạc YouTube · quay đến khi bấm Dừng</div>
   <div id="sampleNote">Đang dùng danh sách, check-in và cơ cấu giải mẫu – thay bằng dữ liệu thật trong Cài đặt.</div>
 </footer>
 </div>
@@ -152,6 +152,9 @@ textarea{width:100%;min-height:200px;font:15px/1.5 ui-monospace,Consolas,monospa
   <div class="row"><label class="ghost" style="gap:8px"><input type="checkbox" id="sndOn"> Bật âm thanh</label><button class="ghost" id="sndTest" type="button">Nghe thử</button></div>
   <div class="row"><label class="ghost">Chọn nhạc riêng<input id="sndFile" type="file" accept="audio/*" hidden></label><button class="ghost" id="sndClear" type="button">Dùng âm thanh mặc định</button></div>
   <p id="sndMsg" role="status"></p>
+  <p style="margin-top:12px"><b>Nhạc từ YouTube</b> – dán link video, nhạc sẽ phát lặp khi quay và tắt dần khi dừng (cần có mạng). Để trống để dùng file nhạc.</p>
+  <div class="prow" style="grid-template-columns:minmax(0,1fr) auto"><input id="ytIn" aria-label="Link YouTube" placeholder="https://www.youtube.com/watch?v=…" spellcheck="false"><button class="solid" id="ytSave" type="button">Lưu</button></div>
+  <p id="ytMsg" role="status"></p>
   <h3>Giờ mở và đóng check-in</h3>
   <p>Ngoài khung giờ này, màn hình check-in và trang trên điện thoại sẽ hiện "Chưa mở" (kèm đếm ngược) hoặc "Đã đóng".</p>
   <div class="prow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label style="display:flex;flex-direction:column;gap:4px;font-size:14px">Mở lúc<input id="schO" type="datetime-local"></label><label style="display:flex;flex-direction:column;gap:4px;font-size:14px">Đóng lúc<input id="schC" type="datetime-local"></label></div>
@@ -326,6 +329,13 @@ body.admin .vie{display:none!important}
 #lgMsg{min-height:1.4em;color:#7a2416;margin-top:8px!important}
 </style>
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><form id="lgForm" autocomplete="off"><h2 id="lgT">Đăng nhập quản trị</h2><p>Nhập khoá quản trị để điều khiển quay số, check-in và giờ mở/đóng.</p><label for="lgIn" style="position:absolute;left:-9999px">Khoá quản trị</label><input id="lgIn" type="password" autocomplete="current-password"><p id="lgMsg" role="status"></p><div class="row"><button class="solid" type="submit">Đăng nhập</button><button class="ghost" type="button" id="lgCancel">Huỷ</button></div></form></div>
+<style>
+#ytBox{position:fixed;left:16px;bottom:16px;z-index:6;width:224px;border-radius:14px;overflow:hidden;background:#2f251d;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);display:none}
+body.admin #ytBox.on{display:block}
+#ytBox p{margin:0;padding:6px 10px;font-size:12px;color:#e0c7a6}
+#ytFrame{width:224px;height:126px;display:block}
+</style>
+<div id="ytBox" aria-label="Nhạc quay số từ YouTube"><div id="ytFrame"></div><p>Nhạc quay số · YouTube</p></div>
 <aside class="panel" id="pWin" aria-label="Danh sách trúng giải">
   <button class="ghost close" type="button" data-close>Đóng</button>
   <h2>Danh sách trúng giải</h2>
@@ -2965,7 +2975,7 @@ async function saveSched(o,c){
 $('bSch').addEventListener('click',()=>{const o=new Date($('schO').value),c=new Date($('schC').value);if(isNaN(o)||isNaN(c)){$('schMsg').textContent='Chọn đủ giờ mở và giờ đóng.';return}saveSched(o,c)});
 $('bOpenNow').addEventListener('click',()=>{const n=new Date(Date.now()-clockSkew-1000);let c=new Date(S.sched.close);if(c<=n)c=new Date(n.getTime()+4*36e5);saveSched(n,c)});
 $('bCloseNow').addEventListener('click',()=>{const n=new Date(Date.now()-clockSkew);let o=new Date(S.sched.open);if(o>=n)o=new Date(n.getTime()-60000);saveSched(o,n)});
-function setAdmin(on){isAdmin=on;document.body.classList.toggle('admin',on);if(!on){open('');$('kiosk').classList.remove('open')}render()}
+function setAdmin(on){isAdmin=on;document.body.classList.toggle('admin',on);if(on&&ytId)ytLoad();if(!on){open('');$('kiosk').classList.remove('open')}render()}
 async function tryKey(k){try{return !!k&&(await sha(k))===ADMIN_HASH}catch(e){return false}}
 $('bLogin').addEventListener('click',()=>{$('login').classList.add('open');$('lgMsg').textContent='';$('lgIn').value='';setTimeout(()=>$('lgIn').focus(),30)});
 $('lgCancel').addEventListener('click',()=>$('login').classList.remove('open'));
@@ -2983,10 +2993,24 @@ const ac=()=>{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(
 function noise(){const a=ac();if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf}
 function tone(f,t0,dur,type,vol){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(MASTER);o.start(t0);o.stop(t0+dur+0.05)}
 function hit(t0,dur,vol,lo,hi){const a=ac(),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noise();f.type='bandpass';f.frequency.value=(lo+hi)/2;f.Q.value=0.8;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(f).connect(g).connect(MASTER);s.start(t0,Math.random());s.stop(t0+dur+0.05)}
-function sndTick(){if(!sndEnabled||customEl)return;const a=ac();if(!a)return;tone(1500,a.currentTime,0.05,'square',0.05)}
+function sndTick(){if(!sndEnabled||customEl||ytPlaying)return;const a=ac();if(!a)return;tone(1500,a.currentTime,0.05,'square',0.05)}
 let drumTimer=0,drumOsc=null;
+const YT_DEFAULT='X5hcAKWWkEs';
+let ytId=(()=>{try{const v=localStorage.getItem('tou-yt');return v===null?YT_DEFAULT:v}catch(e){return YT_DEFAULT}})();
+let ytPlayer=null,ytReady=false,ytPlaying=false,ytFade=0;
+const ytParse=u=>{u=String(u||'').trim();if(!u)return '';const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)};
+function ytLoad(){
+  if(!ytId||ytPlayer)return;
+  $('ytBox').classList.add('on');
+  const make=()=>{ytPlayer=new YT.Player('ytFrame',{width:224,height:126,videoId:ytId,playerVars:{controls:1,rel:0,playsinline:1,modestbranding:1},
+    events:{onReady:()=>{ytReady=true},onStateChange:e=>{if(e.data===0&&ytPlaying){ytPlayer.seekTo(0,true);ytPlayer.playVideo()}}}})};
+  if(window.YT&&YT.Player)make();else{window.onYouTubeIframeAPIReady=make;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}
+}
+function ytStart(){if(!ytReady)return false;clearInterval(ytFade);try{ytPlayer.setVolume(100);ytPlayer.seekTo(0,true);ytPlayer.playVideo();ytPlaying=true;return true}catch(e){return false}}
+function ytStop(){if(!ytPlaying)return;ytPlaying=false;let v=100;clearInterval(ytFade);ytFade=setInterval(()=>{v-=10;try{if(v<=0){clearInterval(ytFade);ytPlayer.pauseVideo();ytPlayer.setVolume(100)}else ytPlayer.setVolume(v)}catch(e){clearInterval(ytFade)}},60)}
 function sndStart(){
   if(!sndEnabled)return;
+  if(ytId&&ytStart())return;
   if(customUrl){try{customEl=new Audio(customUrl);customEl.loop=true;customEl.volume=1;customEl.play().catch(()=>{customEl=null})}catch(e){customEl=null}return}
   const a=ac();if(!a)return;let next=a.currentTime;
   const sched=()=>{const until=a.currentTime+0.4;while(next<until){hit(next,0.09,0.32,600,2600);next+=0.06}};
@@ -2996,7 +3020,7 @@ function sndStart(){
 function sndStop(){clearInterval(drumTimer);drumTimer=0;if(drumOsc&&AC){const t=AC.currentTime;drumOsc.g.gain.setTargetAtTime(0.0001,t,0.08);drumOsc.o.stop(t+0.5);drumOsc=null}}
 function stopCustom(){if(!customEl)return;const el=customEl;customEl=null;let v=el.volume;const iv=setInterval(()=>{v-=0.1;if(v<=0){clearInterval(iv);el.pause()}else el.volume=v},50)}
 function sndWin(big){
-  stopCustom();sndStop();if(!sndEnabled)return;const a=ac();if(!a)return;const t0=a.currentTime+0.02;
+  ytStop();stopCustom();sndStop();if(!sndEnabled)return;const a=ac();if(!a)return;const t0=a.currentTime+0.02;
   hit(t0,big?2.2:1.4,0.7,3000,9000);hit(t0,0.25,0.9,80,240);
   const notes=big?[523.25,659.25,783.99,1046.5,1318.5]:[523.25,659.25,783.99,1046.5];
   notes.forEach((f,i)=>{tone(f,t0+0.11*i,big?1.6:1.1,'triangle',0.22);tone(f*2,t0+0.11*i,0.5,'sine',0.05)});
@@ -3012,6 +3036,12 @@ $('sndFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
   try{await idb('readwrite',st=>st.put({blob:f,name:f.name},'music'));if(customUrl)URL.revokeObjectURL(customUrl);customUrl=URL.createObjectURL(f);sndInfo(f.name)}catch(err){$('sndMsg').textContent='Trình duyệt không lưu được file này.'}});
 $('sndClear').addEventListener('click',async()=>{try{await idb('readwrite',st=>st.delete('music'))}catch(e){}if(customUrl&&customUrl.startsWith('blob:'))URL.revokeObjectURL(customUrl);customUrl='';sndInfo('')});
 loadCustom().then(n=>{sndInfo(n)});
+$('ytIn').value=ytId?'https://www.youtube.com/watch?v='+ytId:'';
+$('ytMsg').textContent=ytId?'Đang dùng nhạc YouTube.':'Không dùng YouTube.';
+$('ytSave').addEventListener('click',()=>{const id=ytParse($('ytIn').value);if(id===null){$('ytMsg').textContent='Link YouTube chưa đúng.';return}
+  ytId=id;try{localStorage.setItem('tou-yt',id)}catch(e){}
+  if(ytPlayer){try{if(id)ytPlayer.cueVideoById(id);else{ytPlayer.destroy();ytPlayer=null;ytReady=false;$('ytBox').classList.remove('on');$('ytBox').querySelector('iframe')?.remove();const d=document.createElement('div');d.id='ytFrame';$('ytBox').prepend(d)}}catch(e){}}else if(id&&isAdmin)ytLoad();
+  $('ytMsg').textContent=id?'Đã lưu – nhạc YouTube sẽ phát khi quay.':'Đã tắt nhạc YouTube, dùng file nhạc.'});
 $('sndOn').checked=sndEnabled;
 
 sync();render();
