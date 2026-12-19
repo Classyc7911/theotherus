@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Check-in – The Other Us</title>
+<meta name="description" content="Check-in tiệc cuối năm The Other Us – Year End Party 2026">
+<meta name="theme-color" content="#e9ddcd">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Belleza&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2f251d;--brown:#8f5f42;--soft:#5e4c3c;--line:rgba(143,95,66,.3);--metal:linear-gradient(105deg,#4a3320,#86633a 22%,#d9bb86 36%,#5e4328 52%,#a9845a 68%,#e6cda4 80%,#553b24)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:#efe4d6;color:var(--ink);font:17px/1.5 'Gentium Plus',Georgia,serif;-webkit-text-size-adjust:100%}
+.num,.bel{font-family:'Belleza','Gentium Plus',sans-serif}
+button:focus-visible,input:focus-visible{outline:3px solid #8f5f42;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{position:relative;aspect-ratio:890/560;background:#e6d8c6 url(../assets/title.jpg) center 42%/cover;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.logo{position:absolute;top:max(14px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center}
+.logo img{height:26px}
+main{max-width:480px;margin:-8px auto 0;padding:0 20px max(32px,env(safe-area-inset-bottom));position:relative}
+.eye{margin:0;text-align:center;font-family:'Belleza',sans-serif;letter-spacing:.28em;font-size:13px;color:var(--brown)}
+h1{margin:4px 0 4px;text-align:center;font-size:32px;line-height:1.1}
+.lead{margin:0 0 22px;text-align:center;color:var(--soft);font-size:16px}
+.card{background:rgba(255,252,247,.85);border:1px solid rgba(255,255,255,.9);border-radius:22px;padding:22px 18px;box-shadow:0 30px 60px -36px rgba(74,51,32,.55)}
+label{display:block;font-size:16px;margin-bottom:10px}
+.field{display:flex;align-items:stretch;border:2px solid rgba(143,95,66,.55);border-radius:16px;background:#fff;overflow:hidden}
+.field span{display:flex;align-items:center;padding:0 4px 0 18px;font-family:'Belleza',sans-serif;font-size:28px;letter-spacing:.12em;color:var(--brown)}
+.field input{flex:1;border:0;outline:0;min-height:64px;font-family:'Belleza',sans-serif;font-size:28px;letter-spacing:.24em;padding:0 12px 0 2px;color:var(--ink);background:transparent}
+.field:focus-within{box-shadow:0 0 0 3px rgba(143,95,66,.25)}
+.hint{margin:8px 0 0;font-size:14px;color:var(--soft)}
+.go{margin-top:16px;width:100%;min-height:58px;border:0;border-radius:999px;background:var(--metal);color:#fffaf2;font-family:'Belleza',sans-serif;font-size:20px;letter-spacing:.18em;text-shadow:0 1px 2px rgba(0,0,0,.3);cursor:pointer}
+.go:disabled{opacity:.6}
+.res{text-align:center}
+.res .h{margin:0;font-family:'Belleza',sans-serif;letter-spacing:.28em;font-size:14px;color:var(--brown)}
+.res .nm{margin:10px 0 0;font-weight:700;font-size:38px;line-height:1.1;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+.res .d{margin:8px 0 0;color:var(--soft)}
+.res .m{margin:16px 0 0;font-size:17px}
+.res.bad .nm{background:none;color:#7a2416;font-size:28px}
+.tick{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--metal)}
+.again{margin-top:18px;background:none;border:1px solid var(--line);color:var(--ink);min-height:48px;padding:0 20px;border-radius:999px;font:inherit;cursor:pointer}
+.info{margin:22px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center;border-top:1px solid var(--line);padding-top:16px}
+.info div+div{border-left:1px solid var(--line)}
+.info b{display:block;font-family:'Belleza',sans-serif;font-weight:400;font-size:24px}
+.info small{font-size:12px;letter-spacing:.2em;color:var(--brown);text-transform:uppercase}
+.info p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="hero" role="img" aria-label="The Other Us – Year End Party 2026"><div class="logo"><img src="../assets/logo-type.png" alt="Classyc Hotel"></div></div>
+<main>
+  <h1>Check-in đêm tiệc</h1>
+  <p class="lead">Check-in để có tên trong vòng quay may mắn.</p>
+
+  <form class="card" id="f" autocomplete="off" novalidate>
+    <label for="code">Mã nhân viên của bạn</label>
+    <div class="field"><span aria-hidden="true">CLS</span><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" aria-describedby="hint"></div>
+    <p class="hint" id="hint">Nhập 4 số sau chữ CLS, ví dụ CLS<b>0123</b>.</p>
+    <button class="go" id="go" type="submit">CHECK-IN</button>
+  </form>
+
+  <section class="card res" id="res" hidden aria-live="polite"></section>
+
+  <div class="info">
+    <div><small>Thời gian</small><b>18:00</b><p>Thứ Ba, 19.01.2027</p></div>
+    <div><small>Địa điểm</small><b>The One</b><p>Số 2 Chương Dương Độ</p></div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const API=(window.CHECKIN_API||'').trim();
+const KEY='tou-checkin-me';
+const norm=v=>{let t=String(v||'').trim().toUpperCase().replace(/\s+/g,'');if(/^\d{1,4}$/.test(t))t='CLS'+t.padStart(4,'0');return t};
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function show(kind,parts,again=true){
+  const r=$('res');r.className='card res'+(kind==='bad'?' bad':'');r.innerHTML='';
+  if(kind==='ok'){const t=el('div','tick');t.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fffaf2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';r.append(t)}
+  parts.forEach(([c,t])=>r.append(el('p',c,t)));
+  if(again){const b=el('button','again','Check-in cho mã khác');b.type='button';b.onclick=()=>{r.hidden=true;$('f').hidden=false;$('code').value='';$('code').focus()};r.append(b)}
+  r.hidden=false;$('f').hidden=true;
+}
+async function send(raw){
+  const code=norm(raw);
+  if(!/^CLS\d{4}$/.test(code)){show('bad',[['h','MÃ CHƯA ĐÚNG'],['nm',code||'—'],['d','Mã nhân viên gồm chữ CLS và 4 chữ số, ví dụ CLS0123.']]);return}
+  if(!API){show('bad',[['h','CHƯA MỞ CHECK-IN'],['nm','Vui lòng thử lại sau'],['d','Hệ thống check-in chưa được kết nối. Bạn có thể check-in tại quầy lễ tân.']]);return}
+  $('go').disabled=true;$('go').textContent='ĐANG GỬI…';
+  try{
+    const u=new URL(API);u.searchParams.set('action','checkin');u.searchParams.set('code',code);u.searchParams.set('src','phone');
+    const res=await fetch(u.toString(),{method:'GET'});const d=await res.json();
+    if(d.ok&&!d.dup){try{localStorage.setItem(KEY,JSON.stringify({code:d.code,name:d.name,time:d.time}))}catch(e){}
+      show('ok',[['h','CHECK-IN THÀNH CÔNG'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Lúc ${d.time}${d.n?` · Bạn là khách thứ ${d.n}`:''}. Chúc bạn một đêm tiệc thật vui!`]])}
+    else if(d.ok&&d.dup){show('ok',[['h','BẠN ĐÃ CHECK-IN RỒI'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Đã check-in lúc ${d.time}. Tên bạn đã có trong vòng quay may mắn.`]])}
+    else if(d.err==='notfound'){show('bad',[['h','KHÔNG TÌM THẤY MÃ'],['nm',code],['d','Vui lòng kiểm tra lại mã nhân viên hoặc liên hệ quầy lễ tân.']])}
+    else if(d.err==='format'){show('bad',[['h','MÃ CHƯA ĐÚNG'],['nm',code],['d','Mã nhân viên gồm chữ CLS và 4 chữ số.']])}
+    else throw new Error(d.msg||'server');
+  }catch(e){show('bad',[['h','CHƯA GỬI ĐƯỢC'],['nm','Mạng đang chập chờn'],['d','Vui lòng thử lại sau ít giây, hoặc check-in tại quầy lễ tân.']])}
+  finally{$('go').disabled=false;$('go').textContent='CHECK-IN'}
+}
+$('code').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/^CLS/,'').replace(/\D/g,'').slice(0,4);if(v!==e.target.value)e.target.value=v});
+$('f').addEventListener('submit',e=>{e.preventDefault();send($('code').value)});
+const q=new URLSearchParams(location.search).get('code');
+if(q){$('code').value=norm(q).replace(/^CLS/,'');send(q)}
+else{try{const me=JSON.parse(localStorage.getItem(KEY));if(me&&me.code)show('ok',[['h','BẠN ĐÃ CHECK-IN'],['nm',me.name||me.code],['d',me.code],['m',`Check-in lúc ${me.time}. Hẹn gặp bạn ở vòng quay may mắn!`]])}catch(e){}}
+}
+</script>
+</body>
+</html>

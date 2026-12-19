@@ -144,8 +144,12 @@ textarea{width:100%;min-height:200px;font:15px/1.5 ui-monospace,Consolas,monospa
     <button class="ghost" id="bAddP" type="button">+ Thêm giải</button>
     <button class="solid" id="bSaveP" type="button">Lưu cơ cấu giải</button>
   </div>
+  <h3>Check-in bằng điện thoại (online)</h3>
+  <p>Dán địa chỉ Google Apps Script (kết thúc bằng <b>/exec</b>). Khi có kết nối, màn hình check-in hiện mã QR cho khách quét bằng điện thoại và danh sách tự cập nhật vài giây một lần.</p>
+  <div class="prow" style="grid-template-columns:minmax(0,1fr) auto"><input id="apiIn" aria-label="Địa chỉ Apps Script" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"><button class="solid" id="bApi" type="button">Kết nối</button></div>
+  <p id="apiMsg" role="status"></p>
   <h3>Mã QR check-in</h3>
-  <p>Tạo một trang mã QR theo mã nhân viên, in ra giấy decal rồi cắt dán lên vé của từng người.</p>
+  <p>Tạo trang mã QR riêng cho từng nhân viên (in decal, dán lên vé). Quét bằng camera điện thoại là check-in luôn; máy quét ở quầy cũng đọc được.</p>
   <div class="row"><button class="solid" id="bQR" type="button">Tạo trang mã QR</button></div>
   <h3>Check-in</h3>
   <p id="lockInfo"></p>
@@ -220,7 +224,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 #kEye{font-family:'Belleza',sans-serif;letter-spacing:.32em;color:var(--brown);font-size:clamp(14px,1.4vw,20px)}
 #kTitle{margin:10px 0 0;font-size:clamp(40px,5.4vw,84px);line-height:1.05;font-weight:700;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
 #kSub{margin:10px 0 0;font-size:clamp(17px,1.7vw,24px);color:var(--soft)}
-#kWays{margin-top:clamp(24px,5vh,56px);display:grid;grid-template-columns:auto auto minmax(0,560px);gap:clamp(20px,3vw,48px);align-items:center;justify-content:center;width:min(1120px,100%)}
+#kWays{margin-top:clamp(24px,5vh,56px);display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,48px);align-items:center;justify-content:center;width:min(1120px,100%)}
 .kScan{display:flex;flex-direction:column;align-items:center;gap:14px}
 .kFrame{position:relative;width:clamp(150px,15vw,220px);aspect-ratio:1;display:grid;place-items:center}
 .kFrame i{position:absolute;width:26%;height:26%;border:5px solid #8f5f42}
@@ -230,6 +234,9 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 .kFrame b{position:absolute;left:8%;right:8%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#c9a56f,transparent);box-shadow:0 0 14px #d9bb86;animation:scan 2.4s ease-in-out infinite alternate}
 @keyframes scan{from{top:10%}to{top:88%}}
 .kScan p,.kType label{margin:0;font-size:clamp(17px,1.6vw,22px);color:var(--ink)}
+.kQR{width:clamp(170px,17vw,250px);aspect-ratio:1;padding:12px;background:#fff;border-radius:18px;box-shadow:0 0 0 1px rgba(201,165,111,.7),0 20px 40px -24px rgba(74,51,32,.6)}
+.kQR svg{width:100%;height:100%;display:block}
+#kOr1[hidden],#kPhone[hidden]{display:none}
 .kOr{font-family:'Belleza',sans-serif;letter-spacing:.2em;color:var(--brown);font-size:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .kOr::before,.kOr::after{content:"";width:1px;height:70px;background:var(--line)}
 .kType{display:flex;flex-direction:column;gap:12px;text-align:left}
@@ -256,9 +263,11 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;d
   <h2 id="kTitle">Chào mừng bạn đến đêm tiệc</h2>
   <p id="kSub">Check-in để có tên trong vòng quay may mắn</p>
   <div id="kWays">
-    <div class="kScan"><div class="kFrame" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 24 24" fill="none" stroke="#8f5f42" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"></path></svg><b></b></div><p>Đưa mã QR trên vé vào máy quét</p></div>
+    <div class="kScan" id="kPhone" hidden><div class="kQR" id="kQR" role="img" aria-label="Mã QR mở trang check-in trên điện thoại"></div><p>Quét bằng camera điện thoại để check-in</p></div>
+    <div class="kOr" id="kOr1" hidden>HOẶC</div>
+    <div class="kScan" id="kScanner"><div class="kFrame" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 24 24" fill="none" stroke="#8f5f42" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"></path></svg><b></b></div><p>Đưa mã QR trên vé vào máy quét</p></div>
     <div class="kOr">HOẶC</div>
-    <form class="kType" id="kForm" autocomplete="off"><label for="kIn">Nhập mã nhân viên của bạn</label><div class="kRow"><input id="kIn" autocapitalize="characters" spellcheck="false" placeholder="Ví dụ: NV001"><button id="kGo" type="submit">CHECK-IN</button></div></form>
+    <form class="kType" id="kForm" autocomplete="off"><label for="kIn">Nhập mã nhân viên của bạn</label><div class="kRow"><input id="kIn" autocapitalize="characters" spellcheck="false" placeholder="Ví dụ: CLS0123"><button id="kGo" type="submit">CHECK-IN</button></div></form>
   </div>
   <div id="kCount"></div>
   <div id="kMsg" role="status" aria-live="assertive"></div>
@@ -2596,16 +2605,20 @@ var qrcode = function() {
 <script>
 {
 const $=id=>document.getElementById(id);
-const KEY='tou-luckydraw-v3';
+const KEY='tou-luckydraw-v4';
+const CHECKIN_URL='https://classyc7911.github.io/theotherus/checkin/';
+const DEFAULT_API='';
+const APIKEY='tou-checkin-api';
+let API=(()=>{try{return localStorage.getItem(APIKEY)||DEFAULT_API}catch(e){return DEFAULT_API}})();
 const SAMPLE_NAMES=['Nguyễn Minh Anh','Trần Quốc Bảo','Lê Thu Hà','Phạm Gia Huy','Hoàng Ngọc Lan','Vũ Đức Long','Đặng Thảo My','Bùi Thanh Nam','Đỗ Khánh Linh','Ngô Hải Đăng','Dương Bích Ngọc','Lý Tuấn Kiệt','Phan Mai Phương','Trịnh Quang Vinh','Hồ Thanh Trúc','Mai Anh Tuấn','Tạ Hồng Nhung','Chu Văn Thành','Lương Diệu Linh','Đinh Công Minh','Cao Thùy Dung','Kiều Bảo Ngân','Tô Hoàng Phúc','La Thanh Tâm'];
 const DEPTS=['Lễ tân · Hàng Thùng','Buồng phòng · Hàng Buồm','F&B · Hàng Thùng','Kế toán · Hàng Buồm','Kỹ thuật · Hàng Thùng','Sales · Hàng Buồm'];
 const DEF_PRIZES=[{name:'Giải Ba',qty:5},{name:'Giải Nhì',qty:3},{name:'Giải Nhất',qty:2},{name:'Giải Đặc biệt',qty:1}];
-const sample=()=>({sample:true,people:SAMPLE_NAMES.map((n,i)=>({no:'NV'+String(i+101),name:n,dept:DEPTS[i%DEPTS.length]})),prizes:DEF_PRIZES.map(p=>({...p})),winners:[],absent:[],cur:0,present:Object.fromEntries(SAMPLE_NAMES.slice(0,20).map((n,i)=>['NV'+String(i+101),'18:0'+(i%10)])),locked:false});
+const sample=()=>({sample:true,people:SAMPLE_NAMES.map((n,i)=>({no:'CLS'+String(i+101).padStart(4,'0'),name:n,dept:DEPTS[i%DEPTS.length]})),prizes:DEF_PRIZES.map(p=>({...p})),winners:[],absent:[],cur:0,present:Object.fromEntries(SAMPLE_NAMES.slice(0,20).map((n,i)=>['CLS'+String(i+101).padStart(4,'0'),'18:0'+(i%10)])),locked:false});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.people)){
   S=sample();
-  for(const k of['tou-luckydraw-v2','tou-luckydraw-v1']){try{const old=JSON.parse(localStorage.getItem(k));if(old&&Array.isArray(old.people)&&!old.sample){S.people=old.people;S.sample=false;if(Array.isArray(old.prizes)&&old.prizes.length&&old.prizes.map(x=>x.name).join()!=='Giải Đặc biệt,Giải Nhất,Giải Nhì,Giải Ba')S.prizes=old.prizes;break}}catch(e){}}
+  for(const k of['tou-luckydraw-v3','tou-luckydraw-v2','tou-luckydraw-v1']){try{const old=JSON.parse(localStorage.getItem(k));if(old&&Array.isArray(old.people)&&!old.sample){S.people=old.people;S.sample=false;S.present={};if(Array.isArray(old.prizes)&&old.prizes.length&&old.prizes.map(x=>x.name).join()!=='Giải Đặc biệt,Giải Nhất,Giải Nhì,Giải Ba')S.prizes=old.prizes;break}}catch(e){}}
 }
 if(!S.present||typeof S.present!=='object')S.present={};S.locked=!!S.locked;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
@@ -2692,8 +2705,8 @@ $('bFull').addEventListener('click',async()=>{try{document.fullscreenElement?awa
 
 function fillSet(){
   $('tList').value=S.sample?'':S.people.map(p=>[p.no,p.name,p.dept].join('\t')).join('\n');
-  $('tList').placeholder='NV001\tNguyễn Văn A\tLễ tân · Hàng Thùng\nNV002\tTrần Thị B\tF&B · Hàng Buồm';
-  drawPE(S.prizes.map(p=>({...p})));$('msg').textContent='';
+  $('tList').placeholder='CLS0001\tNguyễn Văn A\tLễ tân · Hàng Thùng\nCLS0002\tTrần Thị B\tF&B · Hàng Buồm';
+  drawPE(S.prizes.map(p=>({...p})));$('msg').textContent='';$('apiIn').value=API;$('apiMsg').textContent=API?'Đang dùng check-in online.':'Chưa kết nối – check-in chỉ trên máy này.';
 }
 let PE=[];
 function drawPE(list){PE=list;$('pEdit').innerHTML=PE.map((p,i)=>`<div class="pcard"><div class="prow"><input aria-label="Tên giải ${i+1}" data-k="name" data-i="${i}"><input aria-label="Số lượng giải ${i+1}" type="number" min="1" data-k="qty" data-i="${i}"><button class="ghost" type="button" aria-label="Xoá giải ${i+1}" data-del="${i}">×</button></div><input aria-label="Giá trị giải ${i+1}" placeholder="Giá trị, vd: 5.000.000 đ" data-k="value" data-i="${i}"><div class="row"><span class="thumb" data-thumb="${i}"></span><label class="ghost">Chọn ảnh quà<input type="file" accept="image/*" data-img="${i}" hidden></label><button class="ghost" type="button" data-noimg="${i}">Xoá ảnh</button></div></div>`).join('');
@@ -2775,10 +2788,28 @@ function kioskShow(x,raw){
   else{m.classList.add('bad');m.append(el('h','KHÔNG TÌM THẤY MÃ'),el('nm',String(raw||'').slice(0,30)||'—'),el('d','Vui lòng kiểm tra lại mã nhân viên hoặc liên hệ lễ tân'))}
   m.classList.add('show');clearTimeout(kT);kT=setTimeout(()=>{m.className=''},x.st==='ok'?4000:3500);
 }
-function kioskCount(){$('kCount').textContent=`Đã check-in ${nPresent()} / ${S.people.length} khách`}
+function kioskCount(){$('kCount').textContent=`Đã check-in ${nPresent()} / ${S.people.length} khách`+(API?(netOK?' · Đang nhận check-in từ điện thoại':' · Đang kết nối…'):'')}
+let netOK=false,syncing=false,welcomeQ=[];
+async function apiGet(params){const u=new URL(API);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));const r=await fetch(u.toString());return r.json()}
+function drawKioskQR(){
+  const on=!!API;$('kPhone').hidden=!on;$('kOr1').hidden=!on;
+  if(on&&!$('kQR').firstChild&&typeof qrcode==='function'){const q=qrcode(0,'M');q.addData(CHECKIN_URL);q.make();$('kQR').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+}
+async function sync_(){
+  if(!API||syncing)return;syncing=true;
+  try{const d=await apiGet({action:'list'});netOK=!!d.ok;
+    if(d.ok&&!S.locked){const fresh=[];(d.rows||[]).forEach(([code,t])=>{const p=S.people.find(x=>x.no.toUpperCase()===String(code).toUpperCase());if(p&&!S.present[p.no]){S.present[p.no]=t||nowT();fresh.push(p)}});
+      if(fresh.length){save();render();if(kOpen())fresh.forEach(p=>welcomeQ.push(p))}}
+  }catch(e){netOK=false}
+  syncing=false;if(kOpen())kioskCount();
+}
+setInterval(()=>{if(API&&(kOpen()||!S.locked))sync_()},5000);
+setInterval(()=>{if(!welcomeQ.length||!kOpen()||$('kMsg').classList.contains('show'))return;const p=welcomeQ.shift();kioskShow({st:'ok',p,n:nPresent()-welcomeQ.length},p.no)},700);
 const kOpen=()=>$('kiosk').classList.contains('open');
-function openKiosk(){$('kiosk').classList.add('open');open('');kioskCount();$('kIn').value='';setTimeout(()=>$('kIn').focus(),50)}
-$('kForm').addEventListener('submit',e=>{e.preventDefault();const v=$('kIn').value.trim();$('kIn').value='';if(!v)return;kioskShow(doCheckin(v),v);kioskCount();$('kIn').focus()});
+function openKiosk(){$('kiosk').classList.add('open');open('');kioskCount();drawKioskQR();sync_();$('kIn').value='';setTimeout(()=>$('kIn').focus(),50)}
+$('kForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('kIn').value.trim();$('kIn').value='';if(!v)return;
+  if(API&&!S.locked){const p=findP(v);if(p){try{const d=await apiGet({action:'checkin',code:p.no,src:'kiosk'});if(d.ok){const was=!!S.present[p.no];if(!was){S.present[p.no]=d.time||nowT();save();render()}kioskShow(was||d.dup?{st:'dup',p}:{st:'ok',p,n:nPresent()},v);kioskCount();return}}catch(err){}}}
+  kioskShow(doCheckin(v),v);kioskCount();$('kIn').focus()});
 $('kExit').addEventListener('click',()=>{$('kiosk').classList.remove('open');open('')});
 $('kStaff').addEventListener('click',()=>{open('pChk')});
 $('kiosk').addEventListener('click',e=>{if(!e.target.closest('button,input'))$('kIn').focus()});
@@ -2798,6 +2829,12 @@ $('bBulk').addEventListener('click',()=>{if(S.locked){$('qRes').className='warn'
   save();render();$('qRes').className=miss.length?'warn':'ok';$('qRes').textContent=`Đã check-in thêm ${ok} người.`+(miss.length?` Không tìm thấy: ${miss.slice(0,10).join(', ')}${miss.length>10?'…':''}`:'')});
 $('bChk').addEventListener('click',openKiosk);
 $('bMgr').addEventListener('click',()=>open('pChk'));
+$('bApi').addEventListener('click',async()=>{const v=$('apiIn').value.trim();
+  if(!v){API='';try{localStorage.removeItem(APIKEY)}catch(e){}$('apiMsg').textContent='Đã tắt check-in online.';$('kQR').innerHTML='';drawKioskQR();return}
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(v)){$('apiMsg').textContent='Địa chỉ chưa đúng – cần link Apps Script dạng https://script.google.com/macros/s/…/exec';return}
+  $('apiMsg').textContent='Đang kiểm tra…';const old=API;API=v;
+  try{const d=await apiGet({action:'ping'});if(!d.ok)throw 0;try{localStorage.setItem(APIKEY,v)}catch(e){}$('apiMsg').textContent='Đã kết nối. Danh sách check-in sẽ tự cập nhật.';netOK=true;drawKioskQR();sync_()}
+  catch(e){API=old;$('apiMsg').textContent='Không kết nối được. Kiểm tra lại link và quyền truy cập “Anyone”.'}});
 let rafId=0;
 function openRoster(){
   const L=S.people.filter(p=>S.present[p.no]&&!abs.has(p.no)).sort((a,b)=>a.name.split(' ').pop().localeCompare(b.name.split(' ').pop(),'vi')||a.name.localeCompare(b.name,'vi'));
@@ -2819,7 +2856,7 @@ $('bClearChk').addEventListener('click',()=>{const b=$('bClearChk');if(b.dataset
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('roster').classList.contains('open'))closeRoster()});
 function openQR(){
   if(typeof qrcode!=='function'){$('msg').textContent='Không tạo được mã QR.';return}
-  $('qrGrid').innerHTML=S.people.map(p=>{let svg='';try{const q=qrcode(0,'M');q.addData(p.no);q.make();svg=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
+  $('qrGrid').innerHTML=S.people.map(p=>{let svg='';try{const q=qrcode(0,'M');q.addData(CHECKIN_URL+'?code='+encodeURIComponent(p.no));q.make();svg=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){}
     return `<div class="qc"><span class="t">THE OTHER US</span>${svg}<span class="n">${esc(p.name)}</span><span class="c">${esc(p.no)}</span></div>`}).join('');
   $('qrSheet').classList.add('open');open('');
 }
