@@ -143,6 +143,11 @@ textarea{width:100%;min-height:200px;font:15px/1.5 ui-monospace,Consolas,monospa
     <button class="ghost" id="bAddP" type="button">+ Thêm giải</button>
     <button class="solid" id="bSaveP" type="button">Lưu cơ cấu giải</button>
   </div>
+  <h3>Giờ mở và đóng check-in</h3>
+  <p>Ngoài khung giờ này, màn hình check-in và trang trên điện thoại sẽ hiện "Chưa mở" (kèm đếm ngược) hoặc "Đã đóng".</p>
+  <div class="prow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label style="display:flex;flex-direction:column;gap:4px;font-size:14px">Mở lúc<input id="schO" type="datetime-local"></label><label style="display:flex;flex-direction:column;gap:4px;font-size:14px">Đóng lúc<input id="schC" type="datetime-local"></label></div>
+  <div class="row"><button class="solid" id="bSch" type="button">Lưu giờ</button><button class="ghost" id="bOpenNow" type="button">Mở ngay</button><button class="ghost" id="bCloseNow" type="button">Đóng ngay</button></div>
+  <p id="schMsg" role="status"></p>
   <h3>Kết nối Google Sheet</h3>
   <p>Dán địa chỉ Apps Script (kết thúc bằng <b>/exec</b>) và khoá. Khi đã kết nối, danh sách nhân viên được lấy từ file đăng ký và ai quét QR check-in sẽ tự có tên trong vòng quay.</p>
   <div class="prow" style="grid-template-columns:minmax(0,1fr) auto"><input id="apiIn" aria-label="Địa chỉ Apps Script" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false"><span></span></div>
@@ -244,6 +249,13 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 #kIn{flex:1;min-width:0;min-height:72px;font-size:clamp(24px,2.4vw,34px);font-family:'Belleza','Gentium Plus',sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:0 22px;border-radius:18px;border:2px solid rgba(143,95,66,.55);background:rgba(255,255,255,.92);color:var(--ink)}
 #kIn::placeholder{letter-spacing:.02em;text-transform:none;font-family:'Gentium Plus',serif;color:#8d7a68}
 #kGo{min-height:72px;padding:0 28px;border:0;border-radius:18px;background:var(--metal);color:#fffaf2;font-family:'Belleza',sans-serif;font-size:22px;letter-spacing:.14em;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+#kGate{margin-top:clamp(24px,5vh,56px);padding:clamp(24px,4vh,44px) clamp(28px,5vw,72px);border-radius:28px;background:rgba(255,252,247,.8);border:1px solid rgba(201,165,111,.6);box-shadow:0 30px 70px -40px rgba(74,51,32,.6)}
+#kGate[hidden],#kWays[hidden]{display:none}
+#kGate p{margin:0}
+#kGate .h{font-family:'Belleza',sans-serif;letter-spacing:.3em;font-size:clamp(16px,1.6vw,22px);color:var(--brown)}
+#kGate .t{margin-top:8px;font-weight:700;font-size:clamp(44px,6vw,92px);line-height:1.05;background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+#kGate .d{margin-top:8px;font-size:clamp(18px,1.8vw,26px);color:var(--soft)}
+#kGate .c{margin-top:18px;font-family:'Belleza',sans-serif;font-size:clamp(28px,3.4vw,52px);letter-spacing:.12em;color:var(--ink)}
 #kCount{position:absolute;bottom:22px;left:0;right:0;font-size:16px;color:var(--soft)}
 #kMsg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:rgba(244,237,227,.9);backdrop-filter:blur(4px)}
 #kMsg.show{display:flex;animation:kin .5s ease-out}
@@ -267,6 +279,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;d
     <div class="kOr">HOẶC</div>
     <form class="kType" id="kForm" autocomplete="off"><label for="kIn">Không quét được? Nhập mã nhân viên</label><div class="kRow"><input id="kIn" autocapitalize="characters" spellcheck="false" placeholder="Ví dụ: CLS0123"><button id="kGo" type="submit">CHECK-IN</button></div></form>
   </div>
+  <div id="kGate" hidden><p class="h" id="kgH"></p><p class="t" id="kgT"></p><p class="d" id="kgD"></p><p class="c" id="kgC"></p></div>
   <div id="kCount"></div>
   <div id="kMsg" role="status" aria-live="assertive"></div>
 </section>
@@ -2621,6 +2634,9 @@ if(!S||!Array.isArray(S.people)){
   for(const k of['tou-luckydraw-v3','tou-luckydraw-v2','tou-luckydraw-v1']){try{const old=JSON.parse(localStorage.getItem(k));if(old&&Array.isArray(old.people)&&!old.sample){S.people=old.people;S.sample=false;S.present={};if(Array.isArray(old.prizes)&&old.prizes.length&&old.prizes.map(x=>x.name).join()!=='Giải Đặc biệt,Giải Nhất,Giải Nhì,Giải Ba')S.prizes=old.prizes;break}}catch(e){}}
 }
 if(!S.present||typeof S.present!=='object')S.present={};S.locked=false;
+if(!S.sched||!S.sched.open)S.sched={open:'2027-01-19T10:00:00.000Z',close:'2027-01-19T14:00:00.000Z'};
+let clockSkew=0;
+const schedState=()=>{const n=Date.now()-clockSkew,o=new Date(S.sched.open).getTime(),c=new Date(S.sched.close).getTime();return n<o?'before':n>=c?'after':'open'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
 const won=new Set(),abs=new Set();
 const sync=()=>{won.clear();abs.clear();S.winners.forEach(w=>won.add(w.no));S.absent.forEach(n=>abs.add(n))};
@@ -2705,7 +2721,7 @@ $('bFull').addEventListener('click',async()=>{try{document.fullscreenElement?awa
 function fillSet(){
   $('tList').value=S.sample?'':S.people.map(p=>[p.no,p.name,p.dept].join('\t')).join('\n');
   $('tList').placeholder='CLS0001\tNguyễn Văn A\tLễ tân · Hàng Thùng\nCLS0002\tTrần Thị B\tF&B · Hàng Buồm';
-  drawPE(S.prizes.map(p=>({...p})));$('msg').textContent='';$('apiIn').value=API;$('keyIn').value=AKEY;$('apiMsg').textContent=API?(S.sample?'Đã có địa chỉ nhưng chưa lấy được danh sách nhân viên.':`Đang kết nối · ${S.people.length} nhân viên.`):'Chưa kết nối – đang dùng danh sách mẫu trên máy này.';
+  drawPE(S.prizes.map(p=>({...p})));$('msg').textContent='';$('apiIn').value=API;$('keyIn').value=AKEY;fillSched();$('apiMsg').textContent=API?(S.sample?'Đã có địa chỉ nhưng chưa lấy được danh sách nhân viên.':`Đang kết nối · ${S.people.length} nhân viên.`):'Chưa kết nối – đang dùng danh sách mẫu trên máy này.';
 }
 let PE=[];
 function drawPE(list){PE=list;$('pEdit').innerHTML=PE.map((p,i)=>`<div class="pcard"><div class="prow"><input aria-label="Tên giải ${i+1}" data-k="name" data-i="${i}"><input aria-label="Số lượng giải ${i+1}" type="number" min="1" data-k="qty" data-i="${i}"><button class="ghost" type="button" aria-label="Xoá giải ${i+1}" data-del="${i}">×</button></div><input aria-label="Giá trị giải ${i+1}" placeholder="Giá trị, vd: 5.000.000 đ" data-k="value" data-i="${i}"><div class="row"><span class="thumb" data-thumb="${i}"></span><label class="ghost">Chọn ảnh quà<input type="file" accept="image/*" data-img="${i}" hidden></label><button class="ghost" type="button" data-noimg="${i}">Xoá ảnh</button></div></div>`).join('');
@@ -2764,13 +2780,14 @@ const findP=raw=>{
 };
 const nowT=()=>new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 function doCheckin(raw){
-  if(S.locked)return{st:'locked'};
+  if(schedState()!=='open')return{st:'closed'};
   const p=findP(raw);if(!p)return{st:'bad'};
   if(S.present[p.no])return{st:'dup',p};
   S.present[p.no]=nowT();save();render();return{st:'ok',p,n:nPresent()};
 }
 function checkin(raw){
   const r=$('qRes'),x=doCheckin(raw);
+  if(x.st==='closed'){r.className='warn';r.textContent=schedState()==='before'?'Check-in chưa mở (mở lúc '+fmtHM(S.sched.open)+').':'Check-in đã đóng.';return}
   if(x.st==='locked'){r.className='warn';r.textContent='Danh sách quay thưởng đã chốt. Mở lại check-in trong Cài đặt nếu cần.';return}
   if(x.st==='bad'){r.className='bad';r.innerHTML='';const b=document.createElement('b');b.textContent='Không tìm thấy mã nhân viên';r.append(b,'Mã đã quét: '+String(raw).slice(0,60));return}
   const p=x.p;r.innerHTML='';const b=document.createElement('b');b.textContent=p.name;
@@ -2783,6 +2800,7 @@ function kioskShow(x,raw){
   const el=(c,t)=>{const e=document.createElement('p');e.className=c;e.textContent=t;e.style.margin=e.style.margin||'';return e};
   if(x.st==='ok'){m.append(el('h','XIN CHÀO'),el('nm',x.p.name),el('d',[x.p.no,x.p.dept].filter(Boolean).join(' · ')),el('n2',`Check-in thành công · Bạn là khách thứ ${x.n}. Chúc bạn một đêm tiệc thật vui!`))}
   else if(x.st==='dup'){m.append(el('h','BẠN ĐÃ CHECK-IN RỒI'),el('nm',x.p.name),el('d',`Đã check-in lúc ${S.present[x.p.no]} · Mời bạn vào tiệc`))}
+  else if(x.st==='closed'){m.classList.add('bad');m.append(el('h',schedState()==='before'?'CHECK-IN CHƯA MỞ':'ĐÃ ĐÓNG CHECK-IN'),el('nm',schedState()==='before'?'Mở lúc '+fmtHM(S.sched.open):'Hẹn gặp lại!'),el('d','Vui lòng liên hệ quầy lễ tân nếu cần hỗ trợ'))}
   else if(x.st==='locked'){m.classList.add('bad');m.append(el('h','ĐÃ KẾT THÚC CHECK-IN'),el('nm','Vui lòng liên hệ lễ tân'))}
   else{m.classList.add('bad');m.append(el('h','KHÔNG TÌM THẤY MÃ'),el('nm',String(raw||'').slice(0,30)||'—'),el('d','Vui lòng kiểm tra lại mã nhân viên hoặc liên hệ lễ tân'))}
   m.classList.add('show');clearTimeout(kT);kT=setTimeout(()=>{m.className=''},x.st==='ok'?4000:3500);
@@ -2799,6 +2817,7 @@ async function sync_(){
     if(AKEY&&(!staffAt||Date.now()-staffAt>120000)){const st=await apiGet({action:'staff'});if(st.ok&&Array.isArray(st.staff)&&st.staff.length){staffAt=Date.now();
       const L=st.staff.map(([no,name,dept])=>({no:String(no).toUpperCase(),name:String(name||no),dept:String(dept||'')}));
       const wasSample=S.sample;S.people=L;S.sample=false;if(wasSample){S.present={};S.winners=[];S.absent=[]}save();render()}}
+    try{const st=await apiGet({action:'status'});if(st.ok&&st.openAt){S.sched={open:st.openAt,close:st.closeAt};if(st.now)clockSkew=Date.now()-new Date(st.now).getTime();save()}}catch(e){}
     const d=await apiGet({action:'list'});netOK=!!d.ok;
     if(d.ok){const fresh=[];(d.rows||[]).forEach(([code,t])=>{const p=S.people.find(x=>x.no.toUpperCase()===String(code).toUpperCase());if(p&&!S.present[p.no]){S.present[p.no]=t||nowT();fresh.push(p)}});
       if(fresh.length){save();render();if(kOpen())fresh.forEach(p=>welcomeQ.push(p))}}
@@ -2809,7 +2828,7 @@ setInterval(()=>{if(API)sync_()},5000);
 if(API)setTimeout(sync_,300);
 setInterval(()=>{if(!welcomeQ.length||!kOpen()||$('kMsg').classList.contains('show'))return;const p=welcomeQ.shift();kioskShow({st:'ok',p,n:nPresent()-welcomeQ.length},p.no)},700);
 const kOpen=()=>$('kiosk').classList.contains('open');
-function openKiosk(){$('kiosk').classList.add('open');open('');kioskCount();drawKioskQR();sync_();$('kIn').value='';setTimeout(()=>$('kIn').focus(),50)}
+function openKiosk(){$('kiosk').classList.add('open');open('');kioskCount();drawKioskQR();renderGate();sync_();$('kIn').value='';setTimeout(()=>$('kIn').focus(),50)}
 $('kForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('kIn').value.trim();$('kIn').value='';if(!v)return;
   if(API){const p=findP(v);if(p){try{const d=await apiGet({action:'checkin',code:p.no,src:'kiosk'});if(d.ok){const was=!!S.present[p.no];if(!was){S.present[p.no]=d.time||nowT();save();render()}kioskShow(was||d.dup?{st:'dup',p}:{st:'ok',p,n:nPresent()},v);kioskCount();return}}catch(err){}}}
   kioskShow(doCheckin(v),v);kioskCount();$('kIn').focus()});
@@ -2863,6 +2882,32 @@ function openQR(){
 $('bQR').addEventListener('click',openQR);
 $('qrClose').addEventListener('click',()=>$('qrSheet').classList.remove('open'));
 $('qrPrint').addEventListener('click',()=>{try{window.print()}catch(e){}setTimeout(()=>{$('qrNote').textContent='Nếu hộp thoại in không hiện ra (khi mở trong Claude), hãy mở file Lucky Draw offline bằng Chrome rồi bấm In / Lưu PDF.'},600)});
+const fmtHM=iso=>new Date(iso).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+const fmtDay=iso=>new Date(iso).toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+function renderGate(){
+  const st=schedState(),open_=st==='open';
+  $('kWays').hidden=!open_;$('kGate').hidden=open_;
+  $('kTitle').textContent=open_?'Quét mã để check-in':st==='before'?'Chào mừng bạn đến đêm tiệc':'Cảm ơn bạn đã đến';
+  $('kSub').textContent=open_?'Check-in xong, tên bạn sẽ có ngay trong vòng quay may mắn':st==='before'?'Check-in sẽ mở trước giờ tiệc':'Check-in đã kết thúc';
+  if(open_)return;
+  if(st==='before'){$('kgH').textContent='CHECK-IN MỞ LÚC';$('kgT').textContent=fmtHM(S.sched.open);$('kgD').textContent=fmtDay(S.sched.open);
+    const ms=new Date(S.sched.open).getTime()-(Date.now()-clockSkew),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),sec=Math.floor(ms%6e4/1e3);
+    $('kgC').textContent=(d?d+' ngày  ':'')+[h,m,sec].map(x=>String(Math.max(0,x)).padStart(2,'0')).join(':')}
+  else{$('kgH').textContent='ĐÃ ĐÓNG CHECK-IN';$('kgT').textContent='Hẹn gặp lại!';$('kgD').textContent='Check-in đã đóng lúc '+fmtHM(S.sched.close)+', '+fmtDay(S.sched.close);$('kgC').textContent=''}
+}
+setInterval(()=>{if(kOpen())renderGate()},1000);
+const toLocalInput=iso=>{const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+function fillSched(){$('schO').value=toLocalInput(S.sched.open);$('schC').value=toLocalInput(S.sched.close);$('schMsg').textContent=({before:'Hiện chưa mở.',open:'Đang mở check-in.',after:'Đã đóng.'})[schedState()]}
+async function saveSched(o,c){
+  if(!(o<c)){$('schMsg').textContent='Giờ đóng phải sau giờ mở.';return}
+  S.sched={open:o.toISOString(),close:c.toISOString()};save();
+  let msg='Đã lưu trên máy này.';
+  if(API&&AKEY){try{const d=await apiGet({action:'setsched',open:S.sched.open,close:S.sched.close});msg=d.ok?'Đã lưu và cập nhật cho trang check-in trên điện thoại.':'Lưu trên máy này được, nhưng chưa cập nhật lên Google Sheet (kiểm tra khoá).'}catch(e){msg='Lưu trên máy này được, nhưng chưa gửi được lên Google Sheet (mất mạng?).'}}
+  fillSched();$('schMsg').textContent=msg+' '+({before:'Hiện chưa mở.',open:'Đang mở check-in.',after:'Đã đóng.'})[schedState()];if(kOpen())renderGate();
+}
+$('bSch').addEventListener('click',()=>{const o=new Date($('schO').value),c=new Date($('schC').value);if(isNaN(o)||isNaN(c)){$('schMsg').textContent='Chọn đủ giờ mở và giờ đóng.';return}saveSched(o,c)});
+$('bOpenNow').addEventListener('click',()=>{const n=new Date(Date.now()-clockSkew-1000);let c=new Date(S.sched.close);if(c<=n)c=new Date(n.getTime()+4*36e5);saveSched(n,c)});
+$('bCloseNow').addEventListener('click',()=>{const n=new Date(Date.now()-clockSkew);let o=new Date(S.sched.open);if(o>=n)o=new Date(n.getTime()-60000);saveSched(o,n)});
 sync();render();
 }
 </script>

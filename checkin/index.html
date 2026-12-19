@@ -39,6 +39,7 @@ label{display:block;font-size:16px;margin-bottom:10px}
 .res .m{margin:16px 0 0;font-size:17px}
 .res.bad .nm{background:none;color:#7a2416;font-size:28px}
 .tick{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--metal)}
+.res#gate .nm{font-size:44px}
 .again{margin-top:18px;background:none;border:1px solid var(--line);color:var(--ink);min-height:48px;padding:0 20px;border-radius:999px;font:inherit;cursor:pointer}
 .info{margin:22px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center;border-top:1px solid var(--line);padding-top:16px}
 .info div+div{border-left:1px solid var(--line)}
@@ -62,6 +63,7 @@ label{display:block;font-size:16px;margin-bottom:10px}
   </form>
 
   <section class="card res" id="res" hidden aria-live="polite"></section>
+  <section class="card res" id="gate" hidden aria-live="polite"><p class="h" id="gH"></p><p class="nm" id="gT"></p><p class="d" id="gD"></p><p class="m" id="gC"></p></section>
 
   <div class="info">
     <div><small>Thời gian</small><b>18:00</b><p>Thứ Ba, 19.01.2027</p></div>
@@ -86,7 +88,7 @@ function show(kind,parts,again=true){
 async function send(raw){
   const code=norm(raw);
   if(!/^CLS\d{4}$/.test(code)){show('bad',[['h','MÃ CHƯA ĐÚNG'],['nm',code||'—'],['d','Mã nhân viên gồm chữ CLS và 4 chữ số, ví dụ CLS0123.']]);return}
-  if(!API){show('bad',[['h','CHƯA MỞ CHECK-IN'],['nm','Vui lòng thử lại sau'],['d','Hệ thống check-in chưa được kết nối. Bạn có thể check-in tại quầy lễ tân.']]);return}
+  if(!API){show('bad',[['h','CHƯA MỞ CHECK-IN'],['nm','Trang đang được chuẩn bị'],['d','Check-in sẽ mở vào tối diễn ra tiệc. Vui lòng quay lại sau.']]);return}
   $('go').disabled=true;$('go').textContent='ĐANG GỬI…';
   try{
     const u=new URL(API);u.searchParams.set('action','checkin');u.searchParams.set('code',code);u.searchParams.set('src','phone');
@@ -95,6 +97,7 @@ async function send(raw){
       show('ok',[['h','CHECK-IN THÀNH CÔNG'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Lúc ${d.time}${d.n?` · Bạn là khách thứ ${d.n}`:''}. Tên bạn đã có trong vòng quay may mắn!`]])}
     else if(d.ok&&d.dup){show('ok',[['h','BẠN ĐÃ CHECK-IN RỒI'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Đã check-in lúc ${d.time}. Tên bạn đã có trong vòng quay may mắn.`]])}
     else if(d.err==='notfound'){show('bad',[['h','KHÔNG TÌM THẤY MÃ'],['nm',code],['d','Vui lòng kiểm tra lại mã nhân viên hoặc liên hệ quầy lễ tân.']])}
+    else if(d.err==='closed'){applyStatus(d);return}
     else if(d.err==='format'){show('bad',[['h','MÃ CHƯA ĐÚNG'],['nm',code],['d','Mã nhân viên gồm chữ CLS và 4 chữ số.']])}
     else throw new Error(d.msg||'server');
   }catch(e){show('bad',[['h','CHƯA GỬI ĐƯỢC'],['nm','Mạng đang chập chờn'],['d','Vui lòng thử lại sau ít giây, hoặc check-in tại quầy lễ tân.']])}
@@ -102,9 +105,29 @@ async function send(raw){
 }
 $('code').addEventListener('input',e=>{const v=e.target.value.toUpperCase().replace(/^CLS/,'').replace(/\D/g,'').slice(0,4);if(v!==e.target.value)e.target.value=v});
 $('f').addEventListener('submit',e=>{e.preventDefault();send($('code').value)});
+const fmtT=iso=>{const d=new Date(iso);return d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' · '+d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'})};
+let gateTimer=0;
+function applyStatus(st){
+  clearInterval(gateTimer);
+  if(!st||!st.state||st.state==='open'){$('gate').hidden=true;return false}
+  $('f').hidden=true;$('res').hidden=true;$('gate').hidden=false;
+  if(st.state==='before'){
+    $('gH').textContent='CHECK-IN CHƯA MỞ';$('gT').textContent='Mở lúc '+new Date(st.openAt).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    $('gD').textContent=new Date(st.openAt).toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+    const skew=st.now?Date.now()-new Date(st.now).getTime():0,target=new Date(st.openAt).getTime();
+    const tick=()=>{const ms=target-(Date.now()-skew);if(ms<=0){clearInterval(gateTimer);location.reload();return}
+      const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),sec=Math.floor(ms%6e4/1e3);
+      $('gC').textContent='Còn '+(d?d+' ngày ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'. Hẹn gặp bạn tại đêm tiệc!'};
+    tick();gateTimer=setInterval(tick,1000);
+  }else{$('gH').textContent='ĐÃ ĐÓNG CHECK-IN';$('gT').textContent='Hẹn gặp lại!';$('gD').textContent='Check-in đã đóng lúc '+fmtT(st.closeAt)+'.';$('gC').textContent='Nếu bạn vừa đến, vui lòng gặp quầy lễ tân.'}
+  return true;
+}
+async function loadStatus(){if(!API)return false;try{const u=new URL(API);u.searchParams.set('action','status');const st=await (await fetch(u.toString())).json();return applyStatus(st)}catch(e){return false}}
 const q=new URLSearchParams(location.search).get('code');
+loadStatus().then(closed=>{if(closed)return;
 if(q){$('code').value=norm(q).replace(/^CLS/,'');send(q)}
 else{try{const me=JSON.parse(localStorage.getItem(KEY));if(me&&me.code)show('ok',[['h','BẠN ĐÃ CHECK-IN'],['nm',me.name||me.code],['d',me.code],['m',`Check-in lúc ${me.time}. Hẹn gặp bạn ở vòng quay may mắn!`]])}catch(e){}}
+});
 }
 </script>
 </body>
