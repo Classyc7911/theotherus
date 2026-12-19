@@ -146,6 +146,11 @@ textarea{width:100%;min-height:200px;font:15px/1.5 ui-monospace,Consolas,monospa
     <button class="ghost" id="bAddP" type="button">+ Thêm giải</button>
     <button class="solid" id="bSaveP" type="button">Lưu cơ cấu giải</button>
   </div>
+  <h3>Âm thanh khi quay</h3>
+  <p>Mặc định: trống dồn và tiếng tích tắc khi tên chạy, chũm chọe và kèn khi hiện người trúng. Có thể tải lên bài nhạc riêng (MP3) để phát trong lúc quay.</p>
+  <div class="row"><label class="ghost" style="gap:8px"><input type="checkbox" id="sndOn"> Bật âm thanh</label><button class="ghost" id="sndTest" type="button">Nghe thử</button></div>
+  <div class="row"><label class="ghost">Chọn nhạc riêng<input id="sndFile" type="file" accept="audio/*" hidden></label><button class="ghost" id="sndClear" type="button">Dùng âm thanh mặc định</button></div>
+  <p id="sndMsg" role="status"></p>
   <h3>Giờ mở và đóng check-in</h3>
   <p>Ngoài khung giờ này, màn hình check-in và trang trên điện thoại sẽ hiện "Chưa mở" (kèm đếm ngược) hoặc "Đã đóng".</p>
   <div class="prow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label style="display:flex;flex-direction:column;gap:4px;font-size:14px">Mở lúc<input id="schO" type="datetime-local"></label><label style="display:flex;flex-direction:column;gap:4px;font-size:14px">Đóng lúc<input id="schC" type="datetime-local"></label></div>
@@ -2712,11 +2717,12 @@ function spin(){
   last=null;busy=true;$('bAbs').style.display='none';$('pname').textContent=pr.name.toUpperCase();render();
   const win=P[rnd(P.length)];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finish=()=>{show(win,true);S.winners.push({prize:pr.name,no:win.no,name:win.name,dept:win.dept,at:new Date().toLocaleTimeString('vi-VN')});last=win.no;lastPrize=pr.name;sync();save();busy=false;
+  const finish=()=>{sndWin(isSpecial(pr));show(win,true);S.winners.push({prize:pr.name,no:win.no,name:win.name,dept:win.dept,at:new Date().toLocaleTimeString('vi-VN')});last=win.no;lastPrize=pr.name;sync();save();busy=false;
     $('bAbs').style.display='inline-flex';render();};
-  if(reduce||P.length<2){finish();return}
+  sndStart(4600);
+  if(reduce||P.length<2){setTimeout(finish,reduce?1200:0);return}
   let t=0;const total=4600;
-  const tick=()=>{const d=40+Math.pow(t/total,3)*420;show(P[rnd(P.length)],false);t+=d;if(t<total)setTimeout(tick,d);else setTimeout(finish,d)};
+  const tick=()=>{const d=40+Math.pow(t/total,3)*420;show(P[rnd(P.length)],false);sndTick();t+=d;if(t<total)setTimeout(tick,d);else setTimeout(finish,d)};
   tick();
 }
 $('bSpin').addEventListener('click',spin);
@@ -2959,6 +2965,42 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();const k=$('lg
   else $('lgMsg').textContent='Khoá không đúng.'});
 $('bLogout').addEventListener('click',()=>{try{localStorage.removeItem(APIKEY+'-k')}catch(e){}AKEY='';setAdmin(false)});
 tryKey(AKEY).then(ok=>setAdmin(ok));
+/* ---------- Âm thanh (tự tổng hợp, không dùng nhạc có bản quyền) ---------- */
+let AC=null,sndEnabled=true,customUrl='',customEl=null,noiseBuf=null;
+try{sndEnabled=localStorage.getItem('tou-sound')!=='off'}catch(e){}
+let MASTER=null;
+const ac=()=>{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();const c=AC.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=6;const g=AC.createGain();g.gain.value=0.8;c.connect(g).connect(AC.destination);MASTER=c}if(AC.state==='suspended')AC.resume();return AC};
+function noise(){const a=ac();if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf}
+function tone(f,t0,dur,type,vol){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(MASTER);o.start(t0);o.stop(t0+dur+0.05)}
+function hit(t0,dur,vol,lo,hi){const a=ac(),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noise();f.type='bandpass';f.frequency.value=(lo+hi)/2;f.Q.value=0.8;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(f).connect(g).connect(MASTER);s.start(t0,Math.random());s.stop(t0+dur+0.05)}
+function sndTick(){if(!sndEnabled||customEl)return;const a=ac();if(!a)return;tone(1500,a.currentTime,0.05,'square',0.05)}
+function sndStart(ms){
+  if(!sndEnabled)return;
+  if(customUrl){try{customEl=new Audio(customUrl);customEl.loop=true;customEl.volume=1;customEl.play().catch(()=>{customEl=null})}catch(e){customEl=null}return}
+  const a=ac();if(!a)return;const t0=a.currentTime,end=t0+ms/1000;let t=t0,step=0.06;
+  while(t<end){const k=(t-t0)/(end-t0);hit(t,0.09,0.18+0.35*k,600,2600);t+=step*(1-0.35*k)}
+  tone(98,t0,ms/1000,'triangle',0.12);
+}
+function stopCustom(){if(!customEl)return;const el=customEl;customEl=null;let v=el.volume;const iv=setInterval(()=>{v-=0.1;if(v<=0){clearInterval(iv);el.pause()}else el.volume=v},50)}
+function sndWin(big){
+  stopCustom();if(!sndEnabled)return;const a=ac();if(!a)return;const t0=a.currentTime+0.02;
+  hit(t0,big?2.2:1.4,0.7,3000,9000);hit(t0,0.25,0.9,80,240);
+  const notes=big?[523.25,659.25,783.99,1046.5,1318.5]:[523.25,659.25,783.99,1046.5];
+  notes.forEach((f,i)=>{tone(f,t0+0.11*i,big?1.6:1.1,'triangle',0.22);tone(f*2,t0+0.11*i,0.5,'sine',0.05)});
+  const ch=t0+0.11*notes.length;[523.25,659.25,783.99].forEach(f=>tone(f,ch,big?2.4:1.5,'sawtooth',0.05));
+}
+function idb(mode,fn){return new Promise((ok,no)=>{try{const r=indexedDB.open('tou-db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}}catch(e){no(e)}})}
+async function loadCustom(){try{const b=await idb('readonly',st=>st.get('music'));if(b&&b.blob){customUrl=URL.createObjectURL(b.blob);return b.name}}catch(e){}return ''}
+function sndInfo(name){$('sndMsg').textContent=name?'Đang dùng nhạc riêng: '+name:'Đang dùng âm thanh mặc định.'}
+$('sndOn').addEventListener('change',e=>{sndEnabled=e.target.checked;try{localStorage.setItem('tou-sound',sndEnabled?'on':'off')}catch(err){}});
+$('sndTest').addEventListener('click',()=>{const was=sndEnabled;sndEnabled=true;sndStart(1800);let n=0;const iv=setInterval(()=>{sndTick();if(++n>12){clearInterval(iv);setTimeout(()=>{sndWin(false);sndEnabled=was},250)}},130)});
+$('sndFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  if(f.size>30*1024*1024){$('sndMsg').textContent='File quá lớn (tối đa 30 MB).';return}
+  try{await idb('readwrite',st=>st.put({blob:f,name:f.name},'music'));if(customUrl)URL.revokeObjectURL(customUrl);customUrl=URL.createObjectURL(f);sndInfo(f.name)}catch(err){$('sndMsg').textContent='Trình duyệt không lưu được file này.'}});
+$('sndClear').addEventListener('click',async()=>{try{await idb('readwrite',st=>st.delete('music'))}catch(e){}if(customUrl)URL.revokeObjectURL(customUrl);customUrl='';sndInfo('')});
+loadCustom().then(n=>{sndInfo(n)});
+$('sndOn').checked=sndEnabled;
+
 sync();render();
 }
 </script>
