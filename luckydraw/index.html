@@ -85,7 +85,7 @@ main{display:flex;flex-direction:column;align-items:center;justify-content:cente
     <div id="wbox" aria-live="polite">
       <p id="pname"></p>
       <p id="who">Sẵn sàng</p>
-      <p id="meta"><span class="adm">Bấm Quay hoặc phím cách để bắt đầu</span><span class="vie">Màn hình quay số do ban tổ chức điều khiển</span></p>
+      <p id="meta"><span class="adm">Bấm Quay để bắt đầu, bấm Dừng để chọn người trúng</span><span class="vie">Màn hình quay số do ban tổ chức điều khiển</span></p>
     </div>
   </div>
 </main>
@@ -2681,8 +2681,8 @@ function render(){
   renderChk();
   $('sampleNote').style.display=S.sample?'block':'none';
   const any=A>=0;
-  $('bSpin').disabled=busy||!any||!pool().length;
-  $('bSpin').textContent=!any?'ĐÃ QUAY HẾT':!pool().length?'CHƯA CÓ AI CHECK-IN':last&&S.prizes[A]&&lastPrize!==S.prizes[A].name?'QUAY '+S.prizes[A].name.toUpperCase():'QUAY';
+  $('bSpin').disabled=(busy&&!spinning)||stopping||(!busy&&(!any||!pool().length));
+  $('bSpin').textContent=spinning?(stopping?'ĐANG DỪNG…':'DỪNG'):!any?'ĐÃ QUAY HẾT':!pool().length?'CHƯA CÓ AI CHECK-IN':last&&S.prizes[A]&&lastPrize!==S.prizes[A].name?'QUAY '+S.prizes[A].name.toUpperCase():'QUAY';
   $('wlist').innerHTML=S.prizes.map(p=>{const ws=S.winners.filter(w=>w.prize===p.name);return `<section><h3>${esc(p.name.toUpperCase())} · ${ws.length}/${p.qty}</h3>${ws.length?`<ol>${ws.map(w=>`<li><span class="num">${esc(w.no)}</span> – ${esc(w.name)}${w.dept?` <span style="color:#5e4c3c">(${esc(w.dept)})</span>`:''}${w.at?` <span style="color:#5e4c3c;font-size:14px">· ${esc(w.at)}</span>`:''}</li>`).join('')}</ol>`:'<p>Chưa quay</p>'}</section>`}).join('');
 }
 function showPrize(){
@@ -2702,8 +2702,10 @@ function show(p,final){
   who.classList.toggle('spin',!final);
   if(final){who.classList.remove('hit');void who.offsetWidth;who.classList.add('hit')}
 }
+let spinning=false,stopping=false,spinTimer=0,spinCtx=null;
 function spin(){
   if(!isAdmin)return;
+  if(spinning&&!stopping){stopSpin();return}
   if(busy)return;
   const A=active();if(A<0)return;
   if(last&&lastPrize!==S.prizes[A].name&&isSpecial(S.prizes[A])){
@@ -2714,15 +2716,21 @@ function spin(){
   S.cur=A;
   const pr=S.prizes[A];const P=pool();
   if(!pr||!P.length)return;
-  last=null;busy=true;$('bAbs').style.display='none';$('pname').textContent=pr.name.toUpperCase();render();
-  const win=P[rnd(P.length)];
+  last=null;busy=true;spinning=true;stopping=false;spinCtx={pr,P};
+  $('bAbs').style.display='none';$('pname').textContent=pr.name.toUpperCase();render();
+  sndStart();
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finish=()=>{sndWin(isSpecial(pr));show(win,true);S.winners.push({prize:pr.name,no:win.no,name:win.name,dept:win.dept,at:new Date().toLocaleTimeString('vi-VN')});last=win.no;lastPrize=pr.name;sync();save();busy=false;
+  const loop=()=>{if(!spinning||stopping)return;show(P[rnd(P.length)],false);sndTick();spinTimer=setTimeout(loop,reduce?400:55)};
+  loop();
+}
+function stopSpin(){
+  if(!spinning||stopping)return;stopping=true;clearTimeout(spinTimer);render();
+  const {pr,P}=spinCtx;const win=P[rnd(P.length)];
+  const finish=()=>{spinning=false;stopping=false;sndStop();sndWin(isSpecial(pr));show(win,true);S.winners.push({prize:pr.name,no:win.no,name:win.name,dept:win.dept,at:new Date().toLocaleTimeString('vi-VN')});last=win.no;lastPrize=pr.name;sync();save();busy=false;
     $('bAbs').style.display='inline-flex';render();};
-  sndStart(4600);
-  if(reduce||P.length<2){setTimeout(finish,reduce?1200:0);return}
-  let t=0;const total=4600;
-  const tick=()=>{const d=40+Math.pow(t/total,3)*420;show(P[rnd(P.length)],false);sndTick();t+=d;if(t<total)setTimeout(tick,d);else setTimeout(finish,d)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||P.length<2){finish();return}
+  let t=0;const total=2600;
+  const tick=()=>{const d=55+Math.pow(t/total,2.2)*480;show(P[rnd(P.length)],false);sndTick();t+=d;if(t<total)spinTimer=setTimeout(tick,d);else spinTimer=setTimeout(finish,d)};
   tick();
 }
 $('bSpin').addEventListener('click',spin);
@@ -2975,16 +2983,19 @@ function noise(){const a=ac();if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRa
 function tone(f,t0,dur,type,vol){const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g).connect(MASTER);o.start(t0);o.stop(t0+dur+0.05)}
 function hit(t0,dur,vol,lo,hi){const a=ac(),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noise();f.type='bandpass';f.frequency.value=(lo+hi)/2;f.Q.value=0.8;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(f).connect(g).connect(MASTER);s.start(t0,Math.random());s.stop(t0+dur+0.05)}
 function sndTick(){if(!sndEnabled||customEl)return;const a=ac();if(!a)return;tone(1500,a.currentTime,0.05,'square',0.05)}
-function sndStart(ms){
+let drumTimer=0,drumOsc=null;
+function sndStart(){
   if(!sndEnabled)return;
   if(customUrl){try{customEl=new Audio(customUrl);customEl.loop=true;customEl.volume=1;customEl.play().catch(()=>{customEl=null})}catch(e){customEl=null}return}
-  const a=ac();if(!a)return;const t0=a.currentTime,end=t0+ms/1000;let t=t0,step=0.06;
-  while(t<end){const k=(t-t0)/(end-t0);hit(t,0.09,0.18+0.35*k,600,2600);t+=step*(1-0.35*k)}
-  tone(98,t0,ms/1000,'triangle',0.12);
+  const a=ac();if(!a)return;let next=a.currentTime;
+  const sched=()=>{const until=a.currentTime+0.4;while(next<until){hit(next,0.09,0.32,600,2600);next+=0.06}};
+  sched();drumTimer=setInterval(sched,200);
+  const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=98;g.gain.value=0.1;o.connect(g).connect(MASTER);o.start();drumOsc={o,g};
 }
+function sndStop(){clearInterval(drumTimer);drumTimer=0;if(drumOsc&&AC){const t=AC.currentTime;drumOsc.g.gain.setTargetAtTime(0.0001,t,0.08);drumOsc.o.stop(t+0.5);drumOsc=null}}
 function stopCustom(){if(!customEl)return;const el=customEl;customEl=null;let v=el.volume;const iv=setInterval(()=>{v-=0.1;if(v<=0){clearInterval(iv);el.pause()}else el.volume=v},50)}
 function sndWin(big){
-  stopCustom();if(!sndEnabled)return;const a=ac();if(!a)return;const t0=a.currentTime+0.02;
+  stopCustom();sndStop();if(!sndEnabled)return;const a=ac();if(!a)return;const t0=a.currentTime+0.02;
   hit(t0,big?2.2:1.4,0.7,3000,9000);hit(t0,0.25,0.9,80,240);
   const notes=big?[523.25,659.25,783.99,1046.5,1318.5]:[523.25,659.25,783.99,1046.5];
   notes.forEach((f,i)=>{tone(f,t0+0.11*i,big?1.6:1.1,'triangle',0.22);tone(f*2,t0+0.11*i,0.5,'sine',0.05)});
@@ -2994,7 +3005,7 @@ function idb(mode,fn){return new Promise((ok,no)=>{try{const r=indexedDB.open('t
 async function loadCustom(){try{const b=await idb('readonly',st=>st.get('music'));if(b&&b.blob){customUrl=URL.createObjectURL(b.blob);return b.name}}catch(e){}if(BUILTIN_MUSIC.startsWith('data:audio/')||/^[\w-]+\.mp3$/.test(BUILTIN_MUSIC)){customUrl=BUILTIN_MUSIC;return 'Nhạc xổ số (có sẵn)'}return ''}
 function sndInfo(name){$('sndMsg').textContent=name?'Đang dùng nhạc riêng: '+name:'Đang dùng âm thanh mặc định.'}
 $('sndOn').addEventListener('change',e=>{sndEnabled=e.target.checked;try{localStorage.setItem('tou-sound',sndEnabled?'on':'off')}catch(err){}});
-$('sndTest').addEventListener('click',()=>{const was=sndEnabled;sndEnabled=true;sndStart(1800);let n=0;const iv=setInterval(()=>{sndTick();if(++n>12){clearInterval(iv);setTimeout(()=>{sndWin(false);sndEnabled=was},250)}},130)});
+$('sndTest').addEventListener('click',()=>{const was=sndEnabled;sndEnabled=true;sndStart();setTimeout(sndStop,1800);let n=0;const iv=setInterval(()=>{sndTick();if(++n>12){clearInterval(iv);setTimeout(()=>{sndWin(false);sndEnabled=was},250)}},130)});
 $('sndFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   if(f.size>30*1024*1024){$('sndMsg').textContent='File quá lớn (tối đa 30 MB).';return}
   try{await idb('readwrite',st=>st.put({blob:f,name:f.name},'music'));if(customUrl)URL.revokeObjectURL(customUrl);customUrl=URL.createObjectURL(f);sndInfo(f.name)}catch(err){$('sndMsg').textContent='Trình duyệt không lưu được file này.'}});
