@@ -2651,7 +2651,7 @@ if(!S||!Array.isArray(S.people)){
 if(!S.present||typeof S.present!=='object')S.present={};S.locked=false;
 if(!S.sched||!S.sched.open)S.sched={open:'2027-01-19T10:00:00.000Z',close:'2027-01-19T14:00:00.000Z'};
 let clockSkew=0,isAdmin=false;
-const ADMIN_HASH='90b7d197b7f92cf95d7882fc843cd5cd32c697fa09ee962f2fa502a7b191ed42';
+const ADMIN_HASH='05dabbbd7b7cb408df6d7388e5b776dbcdefcf44da38cdaeeb33a360512f4764';
 const sha=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const schedState=()=>{const n=Date.now()-clockSkew,o=new Date(S.sched.open).getTime(),c=new Date(S.sched.close).getTime();return n<o?'before':n>=c?'after':'open'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
