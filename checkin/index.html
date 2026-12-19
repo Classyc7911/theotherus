@@ -52,7 +52,7 @@ label{display:block;font-size:16px;margin-bottom:10px}
 <div class="hero" role="img" aria-label="The Other Us – Year End Party 2026"><div class="logo"><img src="../assets/logo-type.png" alt="Classyc Hotel"></div></div>
 <main>
   <h1>Check-in đêm tiệc</h1>
-  <p class="lead">Check-in để có tên trong vòng quay may mắn.</p>
+  <p class="lead">Nhập mã nhân viên để có tên trong vòng quay may mắn.</p>
 
   <form class="card" id="f" autocomplete="off" novalidate>
     <label for="code">Mã nhân viên của bạn</label>
@@ -92,7 +92,7 @@ async function send(raw){
     const u=new URL(API);u.searchParams.set('action','checkin');u.searchParams.set('code',code);u.searchParams.set('src','phone');
     const res=await fetch(u.toString(),{method:'GET'});const d=await res.json();
     if(d.ok&&!d.dup){try{localStorage.setItem(KEY,JSON.stringify({code:d.code,name:d.name,time:d.time}))}catch(e){}
-      show('ok',[['h','CHECK-IN THÀNH CÔNG'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Lúc ${d.time}${d.n?` · Bạn là khách thứ ${d.n}`:''}. Chúc bạn một đêm tiệc thật vui!`]])}
+      show('ok',[['h','CHECK-IN THÀNH CÔNG'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Lúc ${d.time}${d.n?` · Bạn là khách thứ ${d.n}`:''}. Tên bạn đã có trong vòng quay may mắn!`]])}
     else if(d.ok&&d.dup){show('ok',[['h','BẠN ĐÃ CHECK-IN RỒI'],['nm',d.name||d.code],['d',[d.code,d.dept].filter(Boolean).join(' · ')],['m',`Đã check-in lúc ${d.time}. Tên bạn đã có trong vòng quay may mắn.`]])}
     else if(d.err==='notfound'){show('bad',[['h','KHÔNG TÌM THẤY MÃ'],['nm',code],['d','Vui lòng kiểm tra lại mã nhân viên hoặc liên hệ quầy lễ tân.']])}
     else if(d.err==='format'){show('bad',[['h','MÃ CHƯA ĐÚNG'],['nm',code],['d','Mã nhân viên gồm chữ CLS và 4 chữ số.']])}
