@@ -2966,7 +2966,7 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();const k=$('lg
 $('bLogout').addEventListener('click',()=>{try{localStorage.removeItem(APIKEY+'-k')}catch(e){}AKEY='';setAdmin(false)});
 tryKey(AKEY).then(ok=>setAdmin(ok));
 /* ---------- Âm thanh (tự tổng hợp, không dùng nhạc có bản quyền) ---------- */
-const BUILTIN_MUSIC='';
+const BUILTIN_MUSIC='nhac-quay.mp3';
 let AC=null,sndEnabled=true,customUrl='',customEl=null,noiseBuf=null;
 try{sndEnabled=localStorage.getItem('tou-sound')!=='off'}catch(e){}
 let MASTER=null;
@@ -2991,7 +2991,7 @@ function sndWin(big){
   const ch=t0+0.11*notes.length;[523.25,659.25,783.99].forEach(f=>tone(f,ch,big?2.4:1.5,'sawtooth',0.05));
 }
 function idb(mode,fn){return new Promise((ok,no)=>{try{const r=indexedDB.open('tou-db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}}catch(e){no(e)}})}
-async function loadCustom(){try{const b=await idb('readonly',st=>st.get('music'));if(b&&b.blob){customUrl=URL.createObjectURL(b.blob);return b.name}}catch(e){}if(BUILTIN_MUSIC.startsWith('data:audio/')){customUrl=BUILTIN_MUSIC;return 'Nhạc xổ số (có sẵn trong file)'}return ''}
+async function loadCustom(){try{const b=await idb('readonly',st=>st.get('music'));if(b&&b.blob){customUrl=URL.createObjectURL(b.blob);return b.name}}catch(e){}if(BUILTIN_MUSIC.startsWith('data:audio/')||/^[\w-]+\.mp3$/.test(BUILTIN_MUSIC)){customUrl=BUILTIN_MUSIC;return 'Nhạc xổ số (có sẵn)'}return ''}
 function sndInfo(name){$('sndMsg').textContent=name?'Đang dùng nhạc riêng: '+name:'Đang dùng âm thanh mặc định.'}
 $('sndOn').addEventListener('change',e=>{sndEnabled=e.target.checked;try{localStorage.setItem('tou-sound',sndEnabled?'on':'off')}catch(err){}});
 $('sndTest').addEventListener('click',()=>{const was=sndEnabled;sndEnabled=true;sndStart(1800);let n=0;const iv=setInterval(()=>{sndTick();if(++n>12){clearInterval(iv);setTimeout(()=>{sndWin(false);sndEnabled=was},250)}},130)});
