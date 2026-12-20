@@ -12,3 +12,12 @@ Làm trên chính file Google Sheet **"Đăng ký tham gia tiệc cuối năm 20
 
 Danh sách nhân viên được đọc thẳng từ các tab **Hàng Thùng** và **Hàng Buồm** (cột Họ và tên, Mã NV, Bộ phận).
 Lượt check-in ghi vào tab **Checkin** (tự tạo, đã khoá không cho sửa tay).
+
+## Lời cảm ơn đồng nghiệp
+
+Bản `Code.gs` mới có thêm phần gửi lời cảm ơn (dùng chung địa chỉ Apps Script với check-in).
+
+1. Mở Apps Script của file Sheet, dán đè nội dung `Code.gs` mới. **Giữ nguyên dòng `ADMIN_KEY` đang dùng** (đừng để lại `DOI-KHOA-NAY`).
+2. Bấm **Triển khai → Quản lý triển khai → biểu tượng bút chì → Phiên bản: Phiên bản mới → Triển khai**. Địa chỉ `/exec` giữ nguyên, không cần đổi `checkin/config.js`.
+3. Lời cảm ơn được ghi vào tab **Lời cảm ơn** (đã tạo sẵn trong file đăng ký). Muốn gỡ một lời không phù hợp: tích ô ở cột **Ẩn**, sau khoảng 30 giây lời đó biến mất khỏi thiệp và màn hình chiếu.
+4. Màn hình chiếu tại đêm tiệc: mở `https://classyc7911.github.io/theotherus/loicamon/` trên máy nối màn hình lớn, bấm F11 để toàn màn hình.

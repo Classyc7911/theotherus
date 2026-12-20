@@ -16,6 +16,11 @@
  *   ?action=status                        -> giờ mở / đóng check-in (công khai)
  *   ?action=setsched&key=...&open=ISO&close=ISO -> đặt giờ mở / đóng (cần khoá)
  *   ?action=ping                          -> kiểm tra kết nối
+ *   ?action=thanks&from=...&to=...&msg=...&anon=0|1 -> gửi lời cảm ơn (công khai)
+ *   ?action=thanksfeed&n=30               -> các lời cảm ơn mới nhất chưa bị ẩn (công khai)
+ *
+ * Lời cảm ơn được ghi vào tab "Lời cảm ơn". Muốn gỡ một lời không phù hợp:
+ * tích vào cột "Ẩn" ở dòng đó, lời đó sẽ không còn hiện trên thiệp và màn hình chiếu.
  */
 
 // Khoá dùng cho màn hình Lucky Draw. Đổi thành chuỗi riêng của bạn trước khi triển khai.
@@ -35,6 +40,8 @@ function doGet(e) {
   var out;
   try {
     if (action === 'checkin') out = checkin_(p.code, p.src);
+    else if (action === 'thanks') out = thanks_(p.from, p.to, p.msg, p.anon);
+    else if (action === 'thanksfeed') out = thanksFeed_(p.n);
     else if (action === 'status') out = status_();
     else if (action === 'staff' || action === 'list' || action === 'setsched') {
       if (String(p.key || '') !== ADMIN_KEY || ADMIN_KEY === 'DOI-KHOA-NAY') out = { ok: false, err: 'key' };
@@ -170,4 +177,69 @@ function list_() {
 function fmt_(d) {
   if (!(d instanceof Date)) return String(d || '');
   return Utilities.formatDate(d, TZ, 'HH:mm');
+}
+
+/* ===== Lời cảm ơn đồng nghiệp ===== */
+var THANKS_TAB = 'Lời cảm ơn';
+var THANKS_MAX_PER_CODE = 15; // số lời tối đa cho mỗi tên người gửi
+
+function thanksSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(THANKS_TAB); // tab đã tạo sẵn trong file đăng ký
+  if (!sh) {
+    sh = ss.insertSheet(THANKS_TAB);
+    sh.appendRow(['Thời gian', 'Người gửi', 'Gửi tới', 'Lời cảm ơn', 'Ẩn tên người gửi', 'Ẩn']);
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(4, 420);
+  }
+  return sh;
+}
+
+function clean_(v, max) {
+  return String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function thanks_(from, to, msg, anon) {
+  from = clean_(from, 60); to = clean_(to, 60); msg = clean_(msg, 200);
+  if (!from) return { ok: false, err: 'noname' };
+  if (!to || !msg) return { ok: false, err: 'empty' };
+  var key = from.toLowerCase();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = thanksSheet_();
+    var last = sh.getLastRow(), sent = 0;
+    if (last >= 2) {
+      sh.getRange(2, 2, last - 1, 1).getValues().forEach(function (r) { if (String(r[0]).trim().toLowerCase() === key) sent++; });
+    }
+    if (sent >= THANKS_MAX_PER_CODE) return { ok: false, err: 'limit' };
+    sh.appendRow([new Date(), from, to, msg, String(anon) === '1' ? 'Có' : '', false]);
+    sh.getRange(sh.getLastRow(), 6).insertCheckboxes();
+    CacheService.getScriptCache().remove('thanksfeed');
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function thanksFeed_(n) {
+  n = Math.max(1, Math.min(100, parseInt(n, 10) || 30));
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('thanksfeed');
+  var rows;
+  if (hit) rows = JSON.parse(hit);
+  else {
+    var sh = SpreadsheetApp.getActive().getSheetByName(THANKS_TAB);
+    rows = [];
+    if (sh && sh.getLastRow() >= 2) {
+      var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues();
+      vals.forEach(function (r) {
+        if (r[5] === true || String(r[5]).toUpperCase() === 'TRUE' || !r[3]) return;
+        rows.push({ from: r[4] ? '' : String(r[1] || ''), to: String(r[2] || ''), msg: String(r[3] || ''), time: fmt_(r[0]) });
+      });
+      rows.reverse();
+    }
+    cache.put('thanksfeed', JSON.stringify(rows.slice(0, 100)), 30);
+  }
+  return { ok: true, total: rows.length, rows: rows.slice(0, n) };
 }
