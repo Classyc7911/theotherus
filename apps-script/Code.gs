@@ -16,10 +16,10 @@
  *   ?action=status                        -> giờ mở / đóng check-in (công khai)
  *   ?action=setsched&key=...&open=ISO&close=ISO -> đặt giờ mở / đóng (cần khoá)
  *   ?action=ping                          -> kiểm tra kết nối
- *   ?action=thanks&from=...&to=...&msg=...&anon=0|1 -> gửi lời cảm ơn (công khai)
- *   ?action=thanksfeed&n=30               -> các lời cảm ơn mới nhất chưa bị ẩn (công khai)
+ *   ?action=thanks&from=...&to=...&msg=...&anon=0|1 -> gửi lời chúc (công khai)
+ *   ?action=thanksfeed&n=30               -> các lời chúc mới nhất chưa bị ẩn (công khai)
  *
- * Lời cảm ơn được ghi vào tab "Lời cảm ơn". Muốn gỡ một lời không phù hợp:
+ * Lời chúc được ghi vào tab "Lời chúc". Muốn gỡ một lời không phù hợp:
  * tích vào cột "Ẩn" ở dòng đó, lời đó sẽ không còn hiện trên thiệp và màn hình chiếu.
  */
 
@@ -179,8 +179,8 @@ function fmt_(d) {
   return Utilities.formatDate(d, TZ, 'HH:mm');
 }
 
-/* ===== Lời cảm ơn đồng nghiệp ===== */
-var THANKS_TAB = 'Lời cảm ơn';
+/* ===== Lời chúc đồng nghiệp ===== */
+var THANKS_TAB = 'Lời chúc';
 var THANKS_MAX_PER_CODE = 15; // số lời tối đa cho mỗi tên người gửi
 
 function thanksSheet_() {
@@ -188,7 +188,7 @@ function thanksSheet_() {
   var sh = ss.getSheetByName(THANKS_TAB); // tab đã tạo sẵn trong file đăng ký
   if (!sh) {
     sh = ss.insertSheet(THANKS_TAB);
-    sh.appendRow(['Thời gian', 'Người gửi', 'Gửi tới', 'Lời cảm ơn', 'Ẩn tên người gửi', 'Ẩn']);
+    sh.appendRow(['Thời gian', 'Người gửi', 'Gửi tới', 'Lời chúc', 'Ẩn tên người gửi', 'Ẩn']);
     sh.setFrozenRows(1);
     sh.setColumnWidth(4, 420);
   }

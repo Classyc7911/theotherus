@@ -121,22 +121,22 @@ nav .links a:hover{color:var(--ink);background:#ffffff80}
       <p><b style="font-weight:600">Đó là The Other Us — phiên bản con người mà không công nghệ nào thay thế được.</b></p>
     </div>
     <div class="ty"><div>
-      <h3>Gửi lời <b>cảm ơn</b></h3>
-      <p class="lead">Có một đồng nghiệp đã giúp bạn trong năm 2026? Hãy gửi họ một lời cảm ơn. Những lời cảm ơn sẽ được chiếu lên màn hình lớn tại đêm The Other Us.</p>
+      <h3>Gửi lời <b>chúc</b></h3>
+      <p class="lead">Gửi một lời chúc tới đồng nghiệp, bộ phận hay cả gia đình Classyc. Những lời chúc sẽ được chiếu lên màn hình lớn tại đêm The Other Us.</p>
       <form id="tyForm" novalidate>
         <div class="row">
           <label>Tên của bạn<input id="tyFrom" name="tyFrom" autocomplete="name" placeholder="Nguyễn Văn A – Buồng phòng" maxlength="60" required></label>
           <label>Gửi tới<input id="tyTo" name="tyTo" maxlength="60" placeholder="Tên đồng nghiệp hoặc bộ phận" required></label>
         </div>
-        <label>Lời cảm ơn<textarea id="tyText" name="tyText" maxlength="200" placeholder="Cảm ơn chị vì đã ở lại hỗ trợ em ca tối hôm ấy…" required></textarea></label>
+        <label>Lời chúc<textarea id="tyText" name="tyText" maxlength="200" placeholder="Chúc chị luôn vui vẻ, mọi việc thật suôn sẻ…" required></textarea></label>
         <div class="foot">
           <label class="chk"><input type="checkbox" id="tyAnon" name="tyAnon">Ẩn tên tôi khi chiếu</label>
           <span class="len" id="tyLen">0 / 200</span>
         </div>
-        <button class="pill btn" id="tySend" type="submit">Gửi lời cảm ơn</button>
+        <button class="pill btn" id="tySend" type="submit">Gửi lời chúc</button>
         <p id="tyMsg" role="status"></p>
       </form>
-      <div class="feed" id="tyFeed" aria-live="polite"><p class="empty">Những lời cảm ơn đầu tiên sẽ xuất hiện tại đây.</p></div>
+      <div class="feed" id="tyFeed" aria-live="polite"><p class="empty">Những lời chúc đầu tiên sẽ xuất hiện tại đây.</p></div>
     </div></div>
   </div>
 </section>
@@ -530,13 +530,13 @@ const metal=(cv,getBalls,kf)=>{
 };
 
 /* Dải ánh kim: các giọt nối đuôi nhau theo đường cong mềm */
-/* Gửi lời cảm ơn đồng nghiệp (lưu vào Google Sheet qua Apps Script) */
+/* Gửi lời chúc đồng nghiệp (lưu vào Google Sheet qua Apps Script) */
 {
 const API=String(window.CHECKIN_API||"").trim();
 const f=$("tyForm"),out=$("tyMsg"),feed=$("tyFeed"),txt=$("tyText"),len=$("tyLen"),send=$("tySend");
 txt.addEventListener("input",()=>len.textContent=txt.value.length+" / 200");
-const ERR={noname:"Vui lòng nhập tên của bạn.",empty:"Vui lòng nhập người nhận và lời cảm ơn.",limit:"Bạn đã gửi khá nhiều lời cảm ơn rồi, cảm ơn bạn!",server:"Hệ thống đang bận, bạn thử lại sau ít phút nhé."};
-const render=rows=>{feed.textContent="";if(!rows||!rows.length){const p=document.createElement("p");p.className="empty";p.textContent="Những lời cảm ơn đầu tiên sẽ xuất hiện tại đây.";feed.appendChild(p);return}
+const ERR={noname:"Vui lòng nhập tên của bạn.",empty:"Vui lòng nhập người nhận và lời chúc.",limit:"Bạn đã gửi khá nhiều lời chúc rồi, cảm ơn bạn!",server:"Hệ thống đang bận, bạn thử lại sau ít phút nhé."};
+const render=rows=>{feed.textContent="";if(!rows||!rows.length){const p=document.createElement("p");p.className="empty";p.textContent="Những lời chúc đầu tiên sẽ xuất hiện tại đây.";feed.appendChild(p);return}
   rows.forEach(r=>{const c=document.createElement("div");c.className="tcard";const q=document.createElement("q");q.textContent=r.msg;const sm=document.createElement("small");
     const t=document.createElement("b");t.textContent=r.to;sm.append("Gửi ",t," · từ ",r.from||"Một đồng nghiệp");c.append(q,sm);feed.appendChild(c)})};
 const load=()=>{if(!API)return;fetch(API+"?action=thanksfeed&n=20").then(r=>r.json()).then(d=>{if(d&&d.ok)render(d.rows)}).catch(()=>{})};
@@ -545,11 +545,11 @@ f.addEventListener("submit",async e=>{e.preventDefault();
   const from=$("tyFrom").value.trim(),to=$("tyTo").value.trim(),msg=txt.value.trim();
   if(!from){out.textContent=ERR.noname;$("tyFrom").focus();return}
   if(!to||!msg){out.textContent=ERR.empty;return}
-  if(!API){out.textContent="Phần gửi lời cảm ơn sẽ hoạt động trên trang web chính thức của thiệp.";return}
+  if(!API){out.textContent="Phần gửi lời chúc sẽ hoạt động trên trang web chính thức của thiệp.";return}
   send.disabled=true;out.textContent="Đang gửi…";
   try{const q=new URLSearchParams({action:"thanks",from,to,msg,anon:$("tyAnon").checked?"1":"0"});
     const d=await (await fetch(API+"?"+q)).json();
-    if(d.ok){out.textContent="Đã gửi lời cảm ơn tới "+to+". Hẹn gặp bạn tại đêm tiệc!";txt.value="";$("tyTo").value="";len.textContent="0 / 200";load()}
+    if(d.ok){out.textContent="Đã gửi lời chúc tới "+to+". Hẹn gặp bạn tại đêm tiệc!";txt.value="";$("tyTo").value="";len.textContent="0 / 200";load()}
     else out.textContent=ERR[d.err]||ERR.server}
   catch(err){out.textContent=ERR.server}
   send.disabled=false});
